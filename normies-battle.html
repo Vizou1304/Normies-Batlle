@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NORMIES BATTLE</title>
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: #e3e5e4;
+            color: #48494b;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 11px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        button {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 11px;
+            border: 2px solid #48494b;
+            padding: 5px 12px;
+            background: #e3e5e4;
+            color: #48494b;
+            cursor: pointer;
+            letter-spacing: 1px;
+            transition: none;
+        }
+        button:hover:not(:disabled) { background: #48494b; color: #e3e5e4; }
+        button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        input {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 11px;
+            border: 2px solid #48494b;
+            background: #e3e5e4;
+            color: #48494b;
+            padding: 4px 8px;
+            outline: none;
+        }
+
+        /* ── Header ── */
+        #top-bar {
+            display: flex;
+            align-items: center;
+            padding: 7px 12px;
+            border-bottom: 2px solid #48494b;
+            background: #d5d7d6;
+            flex-shrink: 0;
+        }
+        #header-a { flex: 1; font-weight: bold; letter-spacing: 1px; font-size: 11px; }
+        #header-vs { font-size: 13px; font-weight: bold; letter-spacing: 3px; padding: 0 20px; }
+        #header-b { flex: 1; font-weight: bold; letter-spacing: 1px; font-size: 11px; text-align: right; }
+
+        /* ── Main ── */
+        #main { display: flex; flex: 1; overflow: hidden; }
+
+        /* Fighter columns */
+        #col-a-wrap {
+            width: 190px;
+            flex-shrink: 0;
+            border-right: 1px solid #48494b;
+            display: flex;
+            flex-direction: column;
+            background: #e3e5e4;
+        }
+        #col-a {
+            flex: 1;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            overflow-y: auto;
+        }
+        #col-a-btn {
+            padding: 8px 12px;
+            border-top: 1px solid #48494b;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
+        #col-b-wrap {
+            width: 190px;
+            flex-shrink: 0;
+            border-left: 1px solid #48494b;
+            display: flex;
+            flex-direction: column;
+            background: #e3e5e4;
+        }
+        #col-b {
+            flex: 1;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            overflow-y: auto;
+        }
+        #col-b-btn {
+            padding: 8px 12px;
+            border-top: 1px solid #48494b;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
+        .token-input {
+            width: 100%;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 10px;
+            border: 1px solid #48494b;
+            background: #e3e5e4;
+            color: #48494b;
+            padding: 3px 6px;
+            outline: none;
+        }
+        .token-input::-webkit-outer-spin-button,
+        .token-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .token-btns { display: flex; gap: 4px; }
+        .token-btns button { flex: 1; font-size: 10px; padding: 3px 6px; }
+        .token-err { font-size: 9px; min-height: 13px; opacity: 0.75; }
+
+        /* Center: log + buttons */
+        #center { flex: 1; display: flex; flex-direction: column; }
+        #cb-log {
+            flex: 1;
+            background: #d5d7d6;
+            overflow-y: auto;
+            padding: 10px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        #center-btns {
+            display: flex;
+            gap: 6px;
+            padding: 8px 12px;
+            border-top: 1px solid #48494b;
+            justify-content: center;
+            flex-shrink: 0;
+            background: #e3e5e4;
+        }
+
+        /* Ollama bar */
+        #ollama-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-top: 2px solid #48494b;
+            background: #d5d7d6;
+            flex-shrink: 0;
+        }
+        #ollama-url { flex: 1; max-width: 280px; }
+        #ollama-hint { font-size: 9px; opacity: 0.55; letter-spacing: 0.5px; }
+
+        /* Fighter display */
+        .f-img {
+            width: 120px;
+            height: 120px;
+            image-rendering: pixelated;
+            border: 1px solid #48494b;
+            display: block;
+        }
+        .f-name { font-weight: bold; font-size: 13px; letter-spacing: 1px; text-align: center; }
+        .f-stats { font-size: 11px; text-align: center; line-height: 2.1; }
+        .f-status { font-size: 11px; font-weight: bold; letter-spacing: 1px; }
+        .f-loading { font-size: 11px; color: #888; }
+    </style>
+</head>
+<body>
+
+<div id="top-bar">
+    <div id="header-a">FIGHTER A</div>
+    <div id="header-vs">VS</div>
+    <div id="header-b">FIGHTER B</div>
+</div>
+
+<div id="main">
+    <div id="col-a-wrap">
+        <div id="col-a">
+            <div class="f-loading">LOADING...</div>
+        </div>
+        <div id="col-a-btn">
+            <input id="input-a" class="token-input" type="number" min="0" max="9999" placeholder="Token ID (e.g. 6594)">
+            <div class="token-btns">
+                <button id="btn-load-a">[ LOAD ]</button>
+                <button id="btn-random-a">[ RANDOM ]</button>
+            </div>
+            <div id="err-a" class="token-err"></div>
+        </div>
+    </div>
+
+    <div id="center">
+        <div id="cb-log">
+            <div style="color:#888;">&gt; BATTLE LOG — WAITING...</div>
+        </div>
+        <div id="center-btns">
+            <button id="btn-fight">[ FIGHT ]</button>
+            <button id="btn-reset">[ RESET ]</button>
+        </div>
+    </div>
+
+    <div id="col-b-wrap">
+        <div id="col-b">
+            <div class="f-loading">LOADING...</div>
+        </div>
+        <div id="col-b-btn">
+            <input id="input-b" class="token-input" type="number" min="0" max="9999" placeholder="Token ID (e.g. 6594)">
+            <div class="token-btns">
+                <button id="btn-load-b">[ LOAD ]</button>
+                <button id="btn-random">[ RANDOM ]</button>
+            </div>
+            <div id="err-b" class="token-err"></div>
+        </div>
+    </div>
+</div>
+
+<div id="ollama-bar">
+    <span style="font-weight:bold;letter-spacing:1px;">OLLAMA :</span>
+    <input id="ollama-url" type="text" value="http://localhost:11434" spellcheck="false">
+    <span id="ollama-hint">set OLLAMA_ORIGINS=* if CORS error</span>
+</div>
+
+<script>
+    'use strict';
+
+    const API = 'https://api.normies.art';
+
+    const colA    = document.getElementById('col-a');
+    const colB    = document.getElementById('col-b');
+    const logEl   = document.getElementById('cb-log');
+    const headerA = document.getElementById('header-a');
+    const headerB = document.getElementById('header-b');
+    const btnFight   = document.getElementById('btn-fight');
+    const btnReset   = document.getElementById('btn-reset');
+    const btnRandom  = document.getElementById('btn-random');
+    const btnRandomA = document.getElementById('btn-random-a');
+    const btnLoadA   = document.getElementById('btn-load-a');
+    const btnLoadB   = document.getElementById('btn-load-b');
+    const inputA     = document.getElementById('input-a');
+    const inputB     = document.getElementById('input-b');
+    const errA       = document.getElementById('err-a');
+    const errB       = document.getElementById('err-b');
+
+    let fighterA = null;
+    let fighterB = null;
+    let battling = false;
+    let agents   = [];
+    let abortController = new AbortController();
+
+    // ── Prestige (inline, no IC rarity) ──────────────────────────
+    const calcPrestige = meta => {
+        const attrs = Array.isArray(meta?.attributes) ? meta.attributes : [];
+        const g = k => Number(
+            attrs.find(a => String(a.trait_type ?? '').toLowerCase() === k.toLowerCase())?.value ?? 0
+        ) || 0;
+        return g('Level') + 3 * g('Action Points') + 0.1 * g('Pixel Count');
+    };
+
+    // ── Log helpers ───────────────────────────────────────────────
+    const logClear = () => { logEl.innerHTML = ''; };
+    const logLine  = txt => {
+        const d = document.createElement('div');
+        d.textContent = txt;
+        logEl.appendChild(d);
+        logEl.scrollTop = logEl.scrollHeight;
+    };
+
+    // ── Load fighter data ─────────────────────────────────────────
+    const loadFighter = async (id, col) => {
+        col.innerHTML = '';
+        const img = document.createElement('img');
+        img.src = `${API}/agents/image/${id}`;
+        img.className = 'f-img';
+        img.onerror = () => { img.src = `${API}/normie/${id}/image.svg`; };
+        const loading = document.createElement('div');
+        loading.className = 'f-loading';
+        loading.textContent = 'LOADING...';
+        col.appendChild(img);
+        col.appendChild(loading);
+
+        const [infoRes, canvasRes, metaRes] = await Promise.all([
+            fetch(`${API}/agents/info/${id}`).catch(() => null),
+            fetch(`${API}/normie/${id}/canvas/info`).catch(() => null),
+            fetch(`${API}/normie/${id}/metadata`).catch(() => null),
+        ]);
+        let info     = infoRes   ? await infoRes.json().catch(() => ({}))   : {};
+        const canvas = canvasRes ? await canvasRes.json().catch(() => ({})) : {};
+        const meta   = metaRes   ? await metaRes.json().catch(() => ({}))   : {};
+
+        if (!infoRes?.ok || info.error || (infoRes?.status ?? 0) >= 500) {
+            const prev = await fetch(`${API}/agents/persona-preview/${id}`).catch(() => null);
+            if (prev?.ok) info = await prev.json().catch(() => ({}));
+            else throw new Error('agent inaccessible');
+        }
+
+        return {
+            id,
+            name:         info.name ?? info.agentName ?? `Normie #${id}`,
+            type:         info.type ?? info.agentType ?? '?',
+            level:        canvas.level ?? 0,
+            ap:           canvas.actionPoints ?? canvas.action_points ?? 0,
+            prestige:     calcPrestige(meta),
+            systemPrompt: info.systemPrompt ?? info.persona?.systemPrompt ?? '',
+        };
+    };
+
+    // ── Render fighter column ─────────────────────────────────────
+    const renderCol = (col, f) => {
+        col.innerHTML = `
+            <img src="${API}/agents/image/${f.id}" class="f-img"
+                 onerror="this.src='${API}/normie/${f.id}/image.svg'">
+            <div class="f-name">${f.name}</div>
+            <div class="f-stats">TYPE &nbsp;: ${f.type}<br>LVL &nbsp;&nbsp;: ${f.level}<br>AP &nbsp;&nbsp;&nbsp;: ${f.ap}</div>
+            <div class="f-status">● AWAKENED</div>`;
+    };
+
+    // ── Pick random fighters ──────────────────────────────────────
+    const pickRandomA = () => {
+        const bId = fighterB ? String(fighterB.id) : null;
+        const pool = agents.filter(a => String(a.id) !== bId);
+        if (!pool.length) { logLine('> NO FIGHTER AVAILABLE.'); return; }
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        loadFighter(pick.id, colA)
+            .then(f => { fighterA = f; renderCol(colA, f); headerA.textContent = `FIGHTER A — ${f.name}`; })
+            .catch(() => { colA.innerHTML = '<div class="f-loading">> ERROR</div>'; });
+    };
+
+    const pickRandom = () => {
+        const aId = fighterA ? String(fighterA.id) : null;
+        const bId = fighterB ? String(fighterB.id) : null;
+        const pool = agents.filter(a => String(a.id) !== aId && String(a.id) !== bId);
+        if (!pool.length) { logLine('> NO OPPONENT AVAILABLE.'); return; }
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        loadFighter(pick.id, colB)
+            .then(f => { fighterB = f; renderCol(colB, f); headerB.textContent = `FIGHTER B — ${f.name}`; })
+            .catch(() => { colB.innerHTML = '<div class="f-loading">> ERROR AGENT</div>'; });
+    };
+
+    // ── Load fighter by manual token ID ──────────────────────────
+    const loadByTokenId = async slot => {
+        const input = slot === 'A' ? inputA : inputB;
+        const err   = slot === 'A' ? errA   : errB;
+        const col   = slot === 'A' ? colA   : colB;
+        const raw   = input.value.trim();
+        const id    = parseInt(raw, 10);
+        err.textContent = '';
+        if (!raw || isNaN(id) || id < 0 || id > 9999) {
+            err.textContent = '> Invalid ID — enter 0–9999';
+            return;
+        }
+        try {
+            const f = await loadFighter(id, col);
+            if (slot === 'A') { fighterA = f; renderCol(colA, f); headerA.textContent = `FIGHTER A — ${f.name}`; }
+            else              { fighterB = f; renderCol(colB, f); headerB.textContent = `FIGHTER B — ${f.name}`; }
+        } catch (e) {
+            err.textContent = `> Not found: ${e.message}`;
+        }
+    };
+
+    // ── Ollama streaming ──────────────────────────────────────────
+    const ollamaStream = async (system, prompt, prefix) => {
+        const OLLAMA = (document.getElementById('ollama-url').value || 'http://localhost:11434').trim();
+        const r = await fetch(`${OLLAMA}/api/generate`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: abortController.signal,
+            body: JSON.stringify({
+                model: 'mistral:7b',
+                system,
+                prompt,
+                stream: true,
+                options: { num_predict: 120, temperature: 0.9 }
+            })
+        });
+        const reader  = r.body.getReader();
+        const decoder = new TextDecoder();
+        let buf  = '';
+        let full = '';
+        const div = document.createElement('div');
+        div.style.whiteSpace = 'pre-wrap';
+        div.textContent = prefix;
+        logEl.appendChild(div);
+        logEl.scrollTop = logEl.scrollHeight;
+        outer: while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buf += decoder.decode(value, { stream: true });
+            const lines = buf.split('\n');
+            buf = lines.pop();
+            for (const line of lines) {
+                if (!line.trim()) continue;
+                try {
+                    const obj = JSON.parse(line);
+                    if (obj.response) {
+                        full += obj.response;
+                        div.textContent = prefix + full;
+                        logEl.scrollTop = logEl.scrollHeight;
+                    }
+                    if (obj.done) break outer;
+                } catch {}
+            }
+        }
+        return full.trim();
+    };
+
+    // ── FIGHT ─────────────────────────────────────────────────────
+    btnFight.addEventListener('click', async () => {
+        if (battling) return;
+        if (!fighterA || !fighterB) { logClear(); logLine('> ERROR: SELECT TWO FIGHTERS.'); return; }
+        abortController = new AbortController();
+        battling = true;
+        btnFight.disabled = true;
+        logClear();
+        try {
+            if (!fighterA.systemPrompt) { logLine('> ERROR: persona not loaded for ' + fighterA.name); battling = false; btnFight.disabled = false; return; }
+            if (!fighterB.systemPrompt) { logLine('> ERROR: persona not loaded for ' + fighterB.name); battling = false; btnFight.disabled = false; return; }
+
+            logLine(`> BATTLE : ${fighterA.name} vs ${fighterB.name}`);
+            logLine('> ROUND 1');
+            const coupletA = await ollamaStream(
+                fighterA.systemPrompt,
+                `Rap battle stats:\nYOU (${fighterA.name}): Level ${fighterA.level} | AP ${fighterA.ap} | Type ${fighterA.type}\nOPPONENT (${fighterB.name}): Level ${fighterB.level} | AP ${fighterB.ap} | Type ${fighterB.type}\n\n4 lines MAX. Attack ${fighterB.name} using these real stats. Be aggressive. Stay in character. English only.\nNo intro, no explanation. Just 4 lines.`,
+                `> [${fighterA.name}] : `
+            );
+            logLine('');
+
+            logLine('> ROUND 2');
+            await ollamaStream(
+                fighterB.systemPrompt,
+                `Rap battle stats:\nYOU (${fighterB.name}): Level ${fighterB.level} | AP ${fighterB.ap} | Type ${fighterB.type}\nOPPONENT (${fighterA.name}): Level ${fighterA.level} | AP ${fighterA.ap} | Type ${fighterA.type}\n\n${fighterA.name} just said: ${coupletA}\nFire back with 4 lines using these real stats. Be aggressive. Stay in character. English only.\nNo intro, no explanation. Just 4 lines.`,
+                `> [${fighterB.name}] : `
+            );
+            logLine('');
+            logLine('> ────────────────────────────');
+            const winner = fighterA.prestige >= fighterB.prestige ? fighterA : fighterB;
+            logLine(`> WINNER : ${winner.name.toUpperCase()} — PRESTIGE ${Math.round(winner.prestige)}`);
+
+        } catch (err) {
+            if (err.name !== 'AbortError') logLine(`> ERROR: ${err.message}`);
+        }
+        battling = false;
+        btnFight.disabled = false;
+    });
+
+    // ── RESET ─────────────────────────────────────────────────────
+    btnReset.addEventListener('click', () => {
+        abortController.abort();
+        abortController = new AbortController();
+        battling = false;
+        btnFight.disabled = false;
+        logClear();
+        logLine('> BATTLE LOG — RESET.');
+    });
+
+    // ── RANDOM ────────────────────────────────────────────────────
+    btnRandom.addEventListener('click', pickRandom);
+    btnRandomA.addEventListener('click', pickRandomA);
+
+    // ── LOAD by token ID ──────────────────────────────────────────
+    btnLoadA.addEventListener('click', () => loadByTokenId('A'));
+    btnLoadB.addEventListener('click', () => loadByTokenId('B'));
+    inputA.addEventListener('keydown', e => { if (e.key === 'Enter') loadByTokenId('A'); });
+    inputB.addEventListener('keydown', e => { if (e.key === 'Enter') loadByTokenId('B'); });
+
+    // ── Abort on page unload ──────────────────────────────────────
+    window.addEventListener('beforeunload', () => abortController.abort());
+
+    // ── Init: fetch agents list, load 2 random fighters ──────────
+    (async () => {
+        try {
+            logLine('> LOADING AWAKENED AGENTS...');
+            let cursor = null, hasMore = true;
+            while (hasMore && agents.length < 200) {
+                const url  = `${API}/agents/list?sort=newest&limit=100` + (cursor ? `&cursor=${cursor}` : '');
+                const res  = await fetch(url);
+                const data = await res.json();
+                const page = data.agents ?? data.items ?? data.data ?? (Array.isArray(data) ? data : []);
+                page.forEach(a => {
+                    const id = a.tokenId ?? a.token_id ?? a.id;
+                    if (id != null) agents.push({ id, name: a.name ?? `Normie #${id}` });
+                });
+                cursor  = data.nextCursor ?? data.cursor ?? null;
+                hasMore = !!(data.hasMore ?? data.has_more ?? cursor);
+            }
+            logClear();
+            logLine(`> ${agents.length} AGENTS AWAKENED LOADED.`);
+            logLine('> PRESS [ FIGHT ] — [ RANDOM ] to change opponent.');
+
+            const shuffled = [...agents].sort(() => Math.random() - 0.5);
+
+            loadFighter(shuffled[0].id, colA)
+                .then(f => { fighterA = f; renderCol(colA, f); headerA.textContent = `FIGHTER A — ${f.name}`; })
+                .catch(() => { colA.innerHTML = '<div class="f-loading">> ERROR</div>'; });
+
+            loadFighter(shuffled[1].id, colB)
+                .then(f => { fighterB = f; renderCol(colB, f); headerB.textContent = `FIGHTER B — ${f.name}`; })
+                .catch(() => { colB.innerHTML = '<div class="f-loading">> ERROR</div>'; });
+
+        } catch (err) {
+            logLine(`> LOADING ERROR: ${err.message}`);
+        }
+    })();
+</script>
+</body>
+</html>
